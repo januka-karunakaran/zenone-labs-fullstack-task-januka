@@ -22,12 +22,12 @@ compose.yaml          # Local PostgreSQL service
 .env.example          # Safe environment variable template
 ```
 
-## Local Setup
+## Local & Neon Database Setup
 
 ### Prerequisites
 
 - Node.js 24 LTS (or >= 20 LTS) and npm
-- Docker Desktop (for local PostgreSQL via Docker Compose)
+- Docker Desktop (for local PostgreSQL via Docker Compose) or a Neon PostgreSQL project (`neon` CLI)
 
 ### 1. Configure environment
 
@@ -41,7 +41,11 @@ Generate a local `CSRF_SECRET` (at least 32 characters):
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-### 2. Start PostgreSQL
+For Neon PostgreSQL, `neon init` / `neon deploy` writes `.env.local` with:
+- `DATABASE_URL` (pooled `-pooler` connection string with `sslmode=require` for application runtime)
+- `DATABASE_URL_UNPOOLED` (direct unpooled connection string with `sslmode=require` for Prisma migrations)
+
+### 2. Start Local PostgreSQL (Optional Local Parity)
 
 ```bash
 docker compose up -d
@@ -51,6 +55,10 @@ docker compose up -d
 
 ```bash
 npm ci
+npm run prisma:generate
+# On an isolated development branch / local database only:
+# npm run prisma:migrate:dev --workspace=@taskflow/api
+# On Neon production (never run migrate dev or reset on production):
 npm run prisma:migrate:deploy --workspace=@taskflow/api
 ```
 

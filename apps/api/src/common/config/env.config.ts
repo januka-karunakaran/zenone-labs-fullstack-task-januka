@@ -14,6 +14,8 @@ export interface AppConfig {
 }
 
 const VALID_NODE_ENVS: readonly NodeEnv[] = ['development', 'test', 'production'];
+const LOCAL_DB_HOSTS = new Set(['localhost', '127.0.0.1', '::1', 'postgres']);
+const TLS_SSL_MODES = new Set(['require', 'verify-ca', 'verify-full']);
 
 function isValidTimeZone(timeZone: string): boolean {
   try {
@@ -22,6 +24,38 @@ function isValidTimeZone(timeZone: string): boolean {
   } catch {
     return false;
   }
+}
+
+function validatePostgresUrl(
+  rawUrl: string,
+  label: string,
+  nodeEnv: NodeEnv,
+): string {
+  if (
+    !rawUrl ||
+    (!rawUrl.startsWith('postgresql://') && !rawUrl.startsWith('postgres://'))
+  ) {
+    throw new Error(
+      `${label} must be a valid PostgreSQL connection string (postgresql://...)`,
+    );
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    throw new Error(`${label} is not a valid URL`);
+  }
+
+  const isLocalHost = LOCAL_DB_HOSTS.has(parsed.hostname.toLowerCase());
+  const sslMode = parsed.searchParams.get('sslmode')?.toLowerCase() ?? '';
+  if ((nodeEnv === 'production' || !isLocalHost) && !TLS_SSL_MODES.has(sslMode)) {
+    throw new Error(
+      `${label} must enable TLS (sslmode=require, verify-ca, or verify-full) for remote or production databases`,
+    );
+  }
+
+  return rawUrl;
 }
 
 function parseOrigins(rawOrigins: string): string[] {
@@ -70,36 +104,33 @@ export function validateEnv(env: Record<string, unknown>): AppConfig {
   }
   const nodeEnv = rawNodeEnv as NodeEnv;
 
-  const rawPort = env.PORT !== undefined && env.PORT !== '' ? String(env.PORT) : '4000';
+  const rawPort =
+    env.PORT !== undefined && env.PORT !== '' ? String(env.PORT) : '4000';
   const port = Number(rawPort);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error(`PORT must be an integer between 1 and 65535; got "${rawPort}"`);
   }
 
-  const databaseUrl =
+  const databaseUrlRaw =
     typeof env.DATABASE_URL === 'string' ? env.DATABASE_URL.trim() : '';
-  if (
-    !databaseUrl ||
-    (!databaseUrl.startsWith('postgresql://') &&
-      !databaseUrl.startsWith('postgres://'))
-  ) {
-    throw new Error(
-      'DATABASE_URL must be a valid PostgreSQL connection string (postgresql://...)',
-    );
-  }
+  const databaseUrl = validatePostgresUrl(
+    databaseUrlRaw,
+    'DATABASE_URL',
+    nodeEnv,
+  );
 
-  const directUrlRaw =
-    typeof env.DIRECT_URL === 'string' && env.DIRECT_URL.trim() !== ''
-      ? env.DIRECT_URL.trim()
-      : databaseUrl;
-  if (
-    !directUrlRaw.startsWith('postgresql://') &&
-    !directUrlRaw.startsWith('postgres://')
-  ) {
-    throw new Error(
-      'DIRECT_URL must be a valid PostgreSQL connection string (postgresql://...)',
-    );
-  }
+  const unpooledRaw =
+    typeof env.DATABASE_URL_UNPOOLED === 'string' &&
+    env.DATABASE_URL_UNPOOLED.trim() !== ''
+      ? env.DATABASE_URL_UNPOOLED.trim()
+      : typeof env.DIRECT_URL === 'string' && env.DIRECT_URL.trim() !== ''
+        ? env.DIRECT_URL.trim()
+        : databaseUrl;
+  const directUrl = validatePostgresUrl(
+    unpooledRaw,
+    'DATABASE_URL_UNPOOLED',
+    nodeEnv,
+  );
 
   const rawOrigin =
     typeof env.APP_ORIGIN === 'string' && env.APP_ORIGIN.trim() !== ''
@@ -135,10 +166,7 @@ export function validateEnv(env: Record<string, unknown>): AppConfig {
       ? env.SESSION_COOKIE_NAME.trim()
       : 'taskflow_session';
 
-  if (
-    sessionCookieName.startsWith('__Host-') &&
-    nodeEnv !== 'production'
-  ) {
+  if (sessionCookieName.startsWith('__Host-') && nodeEnv !== 'production') {
     throw new Error(
       '__Host- cookie prefix requires HTTPS and should only be used in production',
     );
@@ -149,14 +177,20 @@ export function validateEnv(env: Record<string, unknown>): AppConfig {
       ? String(env.SESSION_TTL_HOURS)
       : '24';
   const sessionTtlHours = Number(rawTtl);
-  if (!Number.isInteger(sessionTtlHours) || sessionTtlHours < 1 || sessionTtlHours > 168) {
+  if (
+    !Number.isInteger(sessionTtlHours) ||
+    sessionTtlHours < 1 ||
+    sessionTtlHours > 168
+  ) {
     throw new Error(
       `SESSION_TTL_HOURS must be an integer between 1 and 168; got "${rawTtl}"`,
     );
   }
 
   const rawTrustProxy =
-    typeof env.TRUST_PROXY === 'string' ? env.TRUST_PROXY.trim().toLowerCase() : 'false';
+    typeof env.TRUST_PROXY === 'string'
+      ? env.TRUST_PROXY.trim().toLowerCase()
+      : 'false';
   if (rawTrustProxy !== 'true' && rawTrustProxy !== 'false' && rawTrustProxy !== '') {
     throw new Error(`TRUST_PROXY must be "true" or "false"; got "${rawTrustProxy}"`);
   }
@@ -166,7 +200,7 @@ export function validateEnv(env: Record<string, unknown>): AppConfig {
     nodeEnv,
     port,
     databaseUrl,
-    directUrl: directUrlRaw,
+    directUrl,
     allowedOrigins,
     appTimezone,
     csrfSecret,

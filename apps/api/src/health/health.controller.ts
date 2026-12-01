@@ -1,9 +1,17 @@
-import { Controller, Get } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
+import {
+  ApiOkResponse,
+  ApiOperation,
+  ApiServiceUnavailableResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { PrismaService } from '../prisma/prisma.service';
 
 @ApiTags('Health')
 @Controller('health')
 export class HealthController {
+  constructor(private readonly prisma: PrismaService) {}
+
   @Get()
   @ApiOperation({ summary: 'Liveness check' })
   @ApiOkResponse({
@@ -25,20 +33,31 @@ export class HealthController {
   }
 
   @Get('ready')
-  @ApiOperation({ summary: 'Readiness check' })
+  @ApiOperation({ summary: 'Readiness check (verifies PostgreSQL connectivity)' })
   @ApiOkResponse({
-    description: 'API process is ready',
+    description: 'API process and PostgreSQL are ready',
   })
-  getReadiness(): {
+  @ApiServiceUnavailableResponse({
+    description: 'PostgreSQL is unreachable or timed out',
+  })
+  async getReadiness(): Promise<{
     status: string;
     service: string;
-    checks: { config: string };
+    checks: { database: string };
     timestamp: string;
-  } {
+  }> {
+    const dbReady = await this.prisma.checkReadiness(2000);
+    if (!dbReady) {
+      throw new ServiceUnavailableException({
+        code: 'DATABASE_UNAVAILABLE',
+        message: 'Database readiness check failed',
+      });
+    }
+
     return {
       status: 'ready',
       service: 'taskflow-api',
-      checks: { config: 'ok' },
+      checks: { database: 'ok' },
       timestamp: new Date().toISOString(),
     };
   }

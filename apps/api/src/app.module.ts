@@ -3,14 +3,17 @@ import { ConfigModule } from '@nestjs/config';
 import { validateEnv } from './common/config/env.config';
 import { RequestContextMiddleware } from './common/middleware/request-context.middleware';
 import { HealthModule } from './health/health.module';
+import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: ['.env', '../../.env'],
+      ignoreEnvFile: process.env.NODE_ENV === 'test',
+      envFilePath: ['.env.local', '.env', '../../.env.local', '../../.env'],
       validate: validateEnv,
     }),
+    PrismaModule,
     HealthModule,
   ],
 })

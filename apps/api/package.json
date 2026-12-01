@@ -13,11 +13,14 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "test:int": "jest --config ./test/jest-int.json --runInBand",
-    "prisma:generate": "prisma generate",
-    "prisma:migrate:dev": "prisma migrate dev",
-    "prisma:migrate:deploy": "prisma migrate deploy",
-    "prisma:seed": "tsx prisma/seed.ts",
-    "demo:provision": "tsx prisma/provision-demo.ts"
+    "prisma:validate": "node scripts/with-env.mjs npx prisma validate",
+    "prisma:generate": "node scripts/with-env.mjs npx prisma generate",
+    "prisma:migrate:dev": "node scripts/with-env.mjs npx prisma migrate dev",
+    "prisma:migrate:deploy": "node scripts/with-env.mjs npx prisma migrate deploy",
+    "prisma:migrate:status": "node scripts/with-env.mjs npx prisma migrate status",
+    "prisma:seed": "node scripts/with-env.mjs npx tsx prisma/seed.ts",
+    "demo:provision": "node scripts/with-env.mjs npx tsx prisma/provision-demo.ts",
+    "sessions:cleanup": "node scripts/with-env.mjs npx tsx prisma/cleanup-sessions.ts"
   },
   "dependencies": {
     "@nestjs/common": "~11.2.12",
