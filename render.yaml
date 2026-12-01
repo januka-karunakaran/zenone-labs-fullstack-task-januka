@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: taskflow-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run prisma:generate && npm run build --workspace=@taskflow/api
+    startCommand: node apps/api/dist/main.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: APP_TIMEZONE
+        value: Asia/Colombo
+      - key: TRUST_PROXY
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+      - key: APP_ORIGIN
+        sync: false
+      - key: CSRF_SECRET
+        sync: false
