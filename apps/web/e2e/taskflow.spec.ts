@@ -16,7 +16,7 @@ test.describe('TaskFlow End-to-End Journeys', () => {
     await page.goto('/register');
     await page.getByLabel(/full name/i).fill('E2E User A');
     await page.getByLabel(/^email$/i).fill(uniqueA);
-    await page.getByLabel(/password/i).fill(password);
+    await page.getByLabel(/^password$/i).fill(password);
     await page.getByRole('button', { name: /create account/i }).click();
     await expect(page).toHaveURL(/\/login\?registered=1/);
 
@@ -62,9 +62,9 @@ test.describe('TaskFlow End-to-End Journeys', () => {
     await expect(page.getByRole('heading', { name: 'Playwright Task Updated' })).toBeVisible();
     await page.getByLabel(/move playwright task updated/i).selectOption('COMPLETED');
 
-    await page.getByRole('link', { name: /^dashboard$/i }).click();
+    await page.getByRole('link', { name: /^overview$/i }).click();
     await expect(page).toHaveURL(/\/dashboard/);
-    await expect(page.getByText('100%')).toBeVisible();
+    await expect(page.getByText('100%', { exact: true })).toBeVisible();
 
     // 9. Non-admin access restriction on /admin
     await page.goto('/admin');
@@ -79,7 +79,8 @@ test.describe('TaskFlow End-to-End Journeys', () => {
     await page.getByRole('button', { name: /^confirm$/i }).first().click();
     await expect(page.getByText(/no tasks found/i)).toBeVisible();
 
-    // 11. Logout & session revocation
+    // 11. Logout via mobile drawer & session revocation
+    await page.getByRole('button', { name: /open navigation/i }).click();
     await page.getByRole('button', { name: /sign out/i }).click();
     await expect(page).toHaveURL(/\/login/);
     await page.goto('/tasks');
@@ -89,7 +90,7 @@ test.describe('TaskFlow End-to-End Journeys', () => {
     await page.goto('/register');
     await page.getByLabel(/full name/i).fill('E2E User B');
     await page.getByLabel(/^email$/i).fill(uniqueB);
-    await page.getByLabel(/password/i).fill(password);
+    await page.getByLabel(/^password$/i).fill(password);
     await page.getByRole('button', { name: /create account/i }).click();
     await expect(page).toHaveURL(/\/login\?registered=1/);
 

@@ -1,10 +1,12 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { AuthLayout } from '@/components/auth-layout';
 import { useLoginMutation } from '@/features/auth/auth-hooks';
 import { LoginInput, loginSchema } from '@/features/auth/auth-schemas';
 import { ApiClientError } from '@/lib/api-client';
@@ -13,6 +15,7 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const registered = searchParams.get('registered') === '1';
+  const [showPassword, setShowPassword] = useState(false);
   const loginMutation = useLoginMutation();
 
   const {
@@ -40,88 +43,101 @@ function LoginForm() {
         : null;
 
   return (
-    <main
-      id="main-content"
-      className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-12"
+    <AuthLayout
+      illustrationSrc="/illustrations/sign-in.jpg"
+      illustrationAlt="Professional seated in a chair working on a laptop"
+      title="Welcome back"
+      subtitle="Sign in to manage your tasks"
     >
-      <div className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8">
-        <h1 className="text-xl font-semibold tracking-tight">Sign in to TaskFlow</h1>
-        <p className="mt-1 text-sm text-[var(--muted)]">
-          Enter your email and password to access your tasks.
-        </p>
+      {registered && (
+        <div
+          role="status"
+          className="mb-4 rounded-[10px] border border-[#BBF7D0] bg-[#F0FDF4] p-3 text-sm text-[#15803D]"
+        >
+          Account created. Sign in with your new credentials.
+        </div>
+      )}
 
-        {registered && (
-          <div
-            role="status"
-            className="mt-4 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-subtle)] p-3 text-sm"
+      {errorMessage && (
+        <div
+          role="alert"
+          className="mb-4 rounded-[10px] border border-[#FECACA] bg-[var(--destructive-soft)] p-3 text-sm text-[var(--destructive)]"
+        >
+          {errorMessage}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <div>
+          <label
+            htmlFor="email"
+            className="block text-[13px] font-medium text-[var(--text)]"
           >
-            Account created. Sign in with your new credentials.
-          </div>
-        )}
+            Email
+          </label>
+          <input
+            id="email"
+            type="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            {...register('email')}
+            className="mt-1.5 h-11 w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3.5 text-sm text-[var(--text)] placeholder:text-[var(--muted)]"
+          />
+          {errors.email && (
+            <p className="mt-1 text-xs text-[var(--destructive)]">
+              {errors.email.message}
+            </p>
+          )}
+        </div>
 
-        {errorMessage && (
-          <div
-            role="alert"
-            className="mt-4 rounded-[var(--radius-sm)] border border-[var(--destructive)] p-3 text-sm text-[var(--destructive)]"
+        <div>
+          <label
+            htmlFor="password"
+            className="block text-[13px] font-medium text-[var(--text)]"
           >
-            {errorMessage}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4" noValidate>
-          <div>
-            <label htmlFor="email" className="block text-sm font-medium">
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              autoComplete="email"
-              {...register('email')}
-              className="mt-1 w-full rounded-[var(--radius-sm)] border border-[var(--border)] px-3 py-2 text-sm"
-            />
-            {errors.email && (
-              <p className="mt-1 text-xs text-[var(--destructive)]">
-                {errors.email.message}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <label htmlFor="password" className="block text-sm font-medium">
-              Password
-            </label>
+            Password
+          </label>
+          <div className="relative mt-1.5">
             <input
               id="password"
-              type="password"
+              type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
+              placeholder="Enter your password"
               {...register('password')}
-              className="mt-1 w-full rounded-[var(--radius-sm)] border border-[var(--border)] px-3 py-2 text-sm"
+              className="h-11 w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] pl-3.5 pr-11 text-sm text-[var(--text)] placeholder:text-[var(--muted)]"
             />
-            {errors.password && (
-              <p className="mt-1 text-xs text-[var(--destructive)]">
-                {errors.password.message}
-              </p>
-            )}
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[var(--workspace)] hover:text-[var(--text)]"
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
           </div>
+          {errors.password && (
+            <p className="mt-1 text-xs text-[var(--destructive)]">
+              {errors.password.message}
+            </p>
+          )}
+        </div>
 
-          <button
-            type="submit"
-            disabled={loginMutation.isPending}
-            className="w-full rounded-[var(--radius-sm)] bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-foreground)] disabled:opacity-60"
-          >
-            {loginMutation.isPending ? 'Signing in...' : 'Sign in'}
-          </button>
-        </form>
+        <button
+          type="submit"
+          disabled={loginMutation.isPending}
+          className="h-11 w-full rounded-[10px] bg-[var(--primary)] px-4 text-sm font-semibold text-white transition-colors hover:bg-[var(--primary-hover)] disabled:opacity-60"
+        >
+          {loginMutation.isPending ? 'Signing in...' : 'Sign in'}
+        </button>
 
-        <p className="mt-4 text-center text-sm text-[var(--muted)]">
-          New to TaskFlow?{' '}
-          <Link href="/register" className="underline">
-            Create an account
-          </Link>
-        </p>
-      </div>
-    </main>
+        <Link
+          href="/register"
+          className="flex h-11 w-full items-center justify-center rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--text)] transition-colors hover:bg-[var(--workspace)]"
+        >
+          Create an account
+        </Link>
+      </form>
+    </AuthLayout>
   );
 }
 

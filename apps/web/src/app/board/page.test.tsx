@@ -5,6 +5,7 @@ import BoardPage from './page';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => '/board',
 }));
 
 vi.mock('@/features/auth/auth-hooks', () => ({

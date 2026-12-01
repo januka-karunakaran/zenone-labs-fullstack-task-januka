@@ -8,7 +8,11 @@ import {
 } from '@/features/tasks/task-hooks';
 import { STATUS_LABELS, TaskStatus } from '@/features/tasks/task-types';
 
-const COLUMNS: TaskStatus[] = ['TO_DO', 'IN_PROGRESS', 'COMPLETED'];
+const COLUMNS: Array<{ status: TaskStatus; dotClass: string }> = [
+  { status: 'TO_DO', dotClass: 'bg-[#64748B]' },
+  { status: 'IN_PROGRESS', dotClass: 'bg-[#2563EB]' },
+  { status: 'COMPLETED', dotClass: 'bg-[#16A34A]' },
+];
 
 function BoardContent() {
   const { data, isLoading, error } = useTasksQuery({ limit: 100 });
@@ -29,7 +33,9 @@ function BoardContent() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Task Board</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-[var(--text)] sm:text-[28px]">
+          Task Board
+        </h1>
         <p className="mt-1 text-sm text-[var(--muted)]">
           Move tasks across columns using keyboard-accessible status controls.
         </p>
@@ -39,48 +45,74 @@ function BoardContent() {
         {announcement}
       </div>
 
-      {isLoading && <p className="text-sm text-[var(--muted)]">Loading board...</p>}
+      {isLoading && (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div
+              key={i}
+              className="h-64 animate-pulse rounded-xl border border-[var(--border)] bg-[var(--surface)]"
+            />
+          ))}
+        </div>
+      )}
 
       {error && (
         <div
           role="alert"
-          className="rounded-[var(--radius-sm)] border border-[var(--destructive)] p-4 text-sm text-[var(--destructive)]"
+          className="rounded-xl border border-[#FECACA] bg-[var(--destructive-soft)] p-4 text-sm text-[var(--destructive)]"
         >
           Failed to load board tasks.
         </div>
       )}
 
       {data && (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {COLUMNS.map((col) => {
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+          {COLUMNS.map(({ status: col, dotClass }) => {
             const colTasks = data.items.filter((t) => t.status === col);
             return (
               <section
                 key={col}
                 aria-label={STATUS_LABELS[col]}
-                className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-4"
+                className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-2xs"
               >
                 <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
-                  <h2 className="font-semibold">{STATUS_LABELS[col]}</h2>
-                  <span className="text-xs text-[var(--muted)]">
+                  <div className="flex items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      className={`h-2.5 w-2.5 rounded-full ${dotClass}`}
+                    />
+                    <h2 className="font-semibold text-[var(--text)]">
+                      {STATUS_LABELS[col]}
+                    </h2>
+                  </div>
+                  <span className="rounded-full bg-[var(--workspace)] px-2.5 py-0.5 text-xs font-medium text-[var(--muted)]">
                     {colTasks.length}
                   </span>
                 </div>
 
                 <div className="mt-3 space-y-3">
                   {colTasks.length === 0 ? (
-                    <p className="text-xs text-[var(--muted)]">No tasks</p>
+                    <p className="py-6 text-center text-xs text-[var(--muted)]">
+                      No tasks in {STATUS_LABELS[col]}
+                    </p>
                   ) : (
                     colTasks.map((task) => (
                       <article
                         key={task.id}
-                        className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-subtle)] p-3"
+                        className="rounded-xl border border-[var(--border)] bg-[var(--workspace)] p-3.5"
                       >
-                        <h3 className="text-sm font-medium">{task.title}</h3>
-                        <p className="mt-1 text-xs text-[var(--muted)]">
+                        <h3 className="text-sm font-semibold text-[var(--text)]">
+                          {task.title}
+                        </h3>
+                        {task.description && (
+                          <p className="mt-1 line-clamp-2 text-xs text-[var(--muted)]">
+                            {task.description}
+                          </p>
+                        )}
+                        <p className="mt-2 text-xs text-[var(--muted)]">
                           Due: {task.dueDate}
                         </p>
-                        <div className="mt-2">
+                        <div className="mt-3">
                           <label
                             htmlFor={`board-status-${task.id}`}
                             className="sr-only"
@@ -98,7 +130,7 @@ function BoardContent() {
                                 e.target.value as TaskStatus,
                               )
                             }
-                            className="w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs"
+                            className="h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium"
                           >
                             <option value="TO_DO">To Do</option>
                             <option value="IN_PROGRESS">In Progress</option>
