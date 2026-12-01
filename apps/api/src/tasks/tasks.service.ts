@@ -1,10 +1,13 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { TaskStatus } from '@prisma/client';
+import { ConfigService } from '@nestjs/config';
+import { Prisma, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTaskDto } from './dto/create-task.dto';
+import { ListTasksQueryDto } from './dto/list-tasks-query.dto';
 import {
   PaginatedTasksResponseDto,
   TaskResponseDto,
+  TaskStatsResponseDto,
 } from './dto/task-response.dto';
 import { UpdateTaskStatusDto } from './dto/update-task-status.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
@@ -45,9 +48,30 @@ export function parseDateOnlyToUtc(dateStr: string): Date {
   return new Date(`${dateStr}T00:00:00.000Z`);
 }
 
+export function getCalendarDateInTimezone(
+  timeZone: string,
+  now: Date = new Date(),
+): Date {
+  const formatted = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
+  return parseDateOnlyToUtc(formatted);
+}
+
 @Injectable()
 export class TasksService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly appTimezone: string;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    configService: ConfigService,
+  ) {
+    this.appTimezone =
+      configService.get<string>('appTimezone') ?? 'Asia/Colombo';
+  }
 
   async create(userId: string, dto: CreateTaskDto): Promise<TaskResponseDto> {
     const task = await this.prisma.task.create({
@@ -63,18 +87,36 @@ export class TasksService {
     return toTaskResponse(task);
   }
 
-  async findAll(userId: string): Promise<PaginatedTasksResponseDto> {
-    const page = 1;
-    const limit = 20;
-    const where = { userId };
+  async findAll(
+    userId: string,
+    query: ListTasksQueryDto,
+  ): Promise<PaginatedTasksResponseDto> {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+    const sort = query.sort ?? 'createdAt';
+    const order = query.order ?? 'desc';
+    const skip = (page - 1) * limit;
+
+    const where: Prisma.TaskWhereInput = {
+      userId,
+      ...(query.status ? { status: query.status } : {}),
+      ...(query.search
+        ? {
+            OR: [
+              { title: { contains: query.search, mode: 'insensitive' } },
+              { description: { contains: query.search, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+    };
 
     const [items, total] = await Promise.all([
       this.prisma.task.findMany({
         where,
         select: TASK_SELECT,
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        orderBy: [{ [sort]: order }, { id: order }],
         take: limit,
-        skip: 0,
+        skip,
       }),
       this.prisma.task.count({ where }),
     ]);
@@ -85,6 +127,48 @@ export class TasksService {
       limit,
       total,
       totalPages: total === 0 ? 0 : Math.ceil(total / limit),
+    };
+  }
+
+  async getStats(userId: string): Promise<TaskStatsResponseDto> {
+    const todayUtc = getCalendarDateInTimezone(this.appTimezone);
+
+    const [grouped, overdue] = await Promise.all([
+      this.prisma.task.groupBy({
+        by: ['status'],
+        where: { userId },
+        _count: { _all: true },
+      }),
+      this.prisma.task.count({
+        where: {
+          userId,
+          status: { not: TaskStatus.COMPLETED },
+          dueDate: { lt: todayUtc },
+        },
+      }),
+    ]);
+
+    let toDo = 0;
+    let inProgress = 0;
+    let completed = 0;
+
+    for (const row of grouped) {
+      if (row.status === TaskStatus.TO_DO) toDo = row._count._all;
+      if (row.status === TaskStatus.IN_PROGRESS) inProgress = row._count._all;
+      if (row.status === TaskStatus.COMPLETED) completed = row._count._all;
+    }
+
+    const total = toDo + inProgress + completed;
+    const completionPercentage =
+      total === 0 ? 0 : Math.round((completed / total) * 100);
+
+    return {
+      total,
+      toDo,
+      inProgress,
+      completed,
+      overdue,
+      completionPercentage,
     };
   }
 

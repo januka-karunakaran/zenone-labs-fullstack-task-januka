@@ -40,3 +40,23 @@ export class PaginatedTasksResponseDto {
   @ApiProperty({ example: 0 })
   totalPages!: number;
 }
+
+export class TaskStatsResponseDto {
+  @ApiProperty({ example: 10 })
+  total!: number;
+
+  @ApiProperty({ example: 4 })
+  toDo!: number;
+
+  @ApiProperty({ example: 3 })
+  inProgress!: number;
+
+  @ApiProperty({ example: 3 })
+  completed!: number;
+
+  @ApiProperty({ example: 1 })
+  overdue!: number;
+
+  @ApiProperty({ example: 30 })
+  completionPercentage!: number;
+}

@@ -10,6 +10,7 @@ import {
   Patch,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
@@ -27,9 +28,11 @@ import {
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../auth/session.service';
 import { CreateTaskDto } from './dto/create-task.dto';
+import { ListTasksQueryDto } from './dto/list-tasks-query.dto';
 import {
   PaginatedTasksResponseDto,
   TaskResponseDto,
+  TaskStatsResponseDto,
 } from './dto/task-response.dto';
 import { UpdateTaskStatusDto } from './dto/update-task-status.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
@@ -43,12 +46,23 @@ export class TasksController {
   constructor(private readonly tasksService: TasksService) {}
 
   @Get()
-  @ApiOperation({ summary: 'List owned tasks' })
+  @ApiOperation({ summary: 'List, search, filter, and sort owned tasks' })
   @ApiOkResponse({ type: PaginatedTasksResponseDto })
+  @ApiBadRequestResponse({ description: 'Invalid query parameters' })
   findAll(
     @CurrentUser() user: AuthenticatedUser,
+    @Query() query: ListTasksQueryDto,
   ): Promise<PaginatedTasksResponseDto> {
-    return this.tasksService.findAll(user.id);
+    return this.tasksService.findAll(user.id, query);
+  }
+
+  @Get('stats')
+  @ApiOperation({ summary: 'Get task statistics scoped to the current user' })
+  @ApiOkResponse({ type: TaskStatsResponseDto })
+  getStats(
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<TaskStatsResponseDto> {
+    return this.tasksService.getStats(user.id);
   }
 
   @Post()
