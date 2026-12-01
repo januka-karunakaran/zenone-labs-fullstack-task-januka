@@ -69,3 +69,11 @@ Keep Next.js/NestJS/Prisma/Neon architecture, API proxy, cookie/CSRF flow, autho
 ## 10. Acceptance and visual QA
 
 Capture actual before/after screenshots at 1440x900 and 390x844; also verify 768px and 320px widths. Cover landing, sign in, sign up, dashboard, tasks, board, admin if authorized, create/edit dialog, empty/error/loading states. Confirm two distinct auth illustrations and no broken assets. Validate keyboard focus, labels, contrast, responsive behavior and no console/hydration errors. Test real login/register/logout, session restoration, task CRUD, search/filter/sort/pagination, board status changes, dashboard statistics, authorization and two-user isolation against isolated data. Run existing lint/typecheck/unit/integration/build and actual Playwright tests. Update tests for legitimate markup changes without weakening assertions. Record actual results and CI links. No production deployment or auto-merge in this design phase.
+
+
+## Public Landing Page (`/`)
+- **Navigation Header**: Sticky white header with `BrandMark` on the left, section links (`Features` -> `#features`, `How it works` -> `#how-it-works`) in the center, and `Sign in` (`/login`) + `Get started` (`/register`) on the right, with an accessible mobile menu toggle.
+- **Hero Section**: Two-column layout with introductory label (`Your personal productivity space`), two-line headline (`Less chaos.` / `More progress.` in `#2563EB`), supporting copy, primary (`Get started free` -> `/register`) and secondary (`Sign in` -> `/login`) CTAs, and an illustrative static HTML/CSS workspace preview on a soft-blue surface.
+- **Features Section**: Six-card responsive grid (3 columns desktop, 2 columns tablet, 1 column mobile) with Lucide icons covering Task Management, Kanban Workspace, Progress Dashboard, Smart Search and Filters, Due Date Tracking, and Private Workspace.
+- **How It Works Section**: Compact three-step visual explanation (`Create your account`, `Add and organize your tasks`, `Track your progress`).
+- **Final CTA & Footer**: Light-blue CTA banner (`Ready to make progress?` -> `/register`) and minimal footer with `BrandMark`, section/auth links, GitHub repository link, and copyright notice.
