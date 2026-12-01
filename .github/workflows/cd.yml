@@ -1,0 +1,73 @@
+name: CD
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: cd-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  migrate_and_deploy:
+    name: Migrate & Deploy Production
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run prisma:generate
+      - name: Apply reviewed Prisma migrations to Neon production
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
+        run: |
+          if [ -n "$DATABASE_URL" ] && [ -n "$DATABASE_URL_UNPOOLED" ]; then
+            npm run prisma:migrate:deploy
+          else
+            echo "Production database secrets not configured; skipping migration."
+          fi
+      - name: Trigger Render API deploy
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$RENDER_DEPLOY_HOOK_URL" ]; then
+            curl -fsSL -X POST "$RENDER_DEPLOY_HOOK_URL"
+          else
+            echo "RENDER_DEPLOY_HOOK_URL not configured; skipping."
+          fi
+      - name: Trigger Vercel Web deploy
+        env:
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$VERCEL_DEPLOY_HOOK_URL" ]; then
+            curl -fsSL -X POST "$VERCEL_DEPLOY_HOOK_URL"
+          else
+            echo "VERCEL_DEPLOY_HOOK_URL not configured; skipping."
+          fi
+      - name: Verify production API readiness
+        env:
+          PRODUCTION_API_URL: ${{ vars.PRODUCTION_API_URL }}
+        run: |
+          if [ -n "$PRODUCTION_API_URL" ]; then
+            curl -fsSL "${PRODUCTION_API_URL}/health/ready"
+          else
+            echo "PRODUCTION_API_URL not configured; skipping."
+          fi
+      - name: Verify production Web availability
+        env:
+          PRODUCTION_WEB_URL: ${{ vars.PRODUCTION_WEB_URL }}
+        run: |
+          if [ -n "$PRODUCTION_WEB_URL" ]; then
+            curl -fsSL "$PRODUCTION_WEB_URL" > /dev/null
+          else
+            echo "PRODUCTION_WEB_URL not configured; skipping."
+          fi
