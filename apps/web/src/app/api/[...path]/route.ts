@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getApiOrigin } from '@/lib/env';
 
-const ALLOWED_PREFIXES = new Set(['auth', 'tasks', 'health']);
+const ALLOWED_PREFIXES = new Set(['auth', 'tasks', 'admin', 'health']);
 const HOP_BY_HOP_HEADERS = new Set([
   'connection',
   'keep-alive',
