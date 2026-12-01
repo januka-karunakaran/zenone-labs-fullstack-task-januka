@@ -5,6 +5,7 @@ import DashboardPage from './page';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => '/dashboard',
 }));
 
 vi.mock('@/features/auth/auth-hooks', () => ({
@@ -31,6 +32,11 @@ vi.mock('@/features/tasks/task-hooks', () => ({
       overdue: 1,
       completionPercentage: 25,
     },
+    isLoading: false,
+    error: null,
+  }),
+  useTasksQuery: () => ({
+    data: { items: [], page: 1, limit: 5, total: 0, totalPages: 0 },
     isLoading: false,
     error: null,
   }),

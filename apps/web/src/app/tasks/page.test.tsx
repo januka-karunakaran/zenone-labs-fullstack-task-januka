@@ -5,6 +5,7 @@ import TasksPage from './page';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => '/tasks',
 }));
 
 vi.mock('@/features/auth/auth-hooks', () => ({

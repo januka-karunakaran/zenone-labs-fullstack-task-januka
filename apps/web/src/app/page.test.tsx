@@ -5,7 +5,7 @@ describe('HomePage', () => {
   it('renders the functional shell heading', () => {
     render(<HomePage />);
     expect(
-      screen.getByRole('heading', { name: /personal task management/i }),
+      screen.getByRole('heading', { name: /make progress\. every day\./i }),
     ).toBeInTheDocument();
   });
 });
