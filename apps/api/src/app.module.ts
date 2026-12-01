@@ -10,6 +10,7 @@ import { OriginCsrfGuard } from './common/guards/origin-csrf.guard';
 import { RequestContextMiddleware } from './common/middleware/request-context.middleware';
 import { HealthModule } from './health/health.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { TasksModule } from './tasks/tasks.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { PrismaModule } from './prisma/prisma.module';
     ]),
     PrismaModule,
     AuthModule,
+    TasksModule,
     HealthModule,
   ],
   providers: [

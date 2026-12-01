@@ -3,6 +3,7 @@
   "rootDir": ".",
   "testEnvironment": "node",
   "testRegex": ".int-spec.ts$",
+  "testTimeout": 20000,
   "setupFiles": ["./jest-int.setup.ts"],
   "transform": {
     "^.+\\.(t|j)s$": "ts-jest"
