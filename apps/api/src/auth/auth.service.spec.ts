@@ -1,7 +1,8 @@
 import { ConfigService } from '@nestjs/config';
-import { ForbiddenException } from '@nestjs/common';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { Role } from '@prisma/client';
+import { Prisma, Role } from '@prisma/client';
+import { AuthService } from './auth.service';
 import { RolesGuard } from './guards/roles.guard';
 import { PasswordService } from './password.service';
 import { SessionService } from './session.service';
@@ -75,5 +76,49 @@ describe('Auth unit tests', () => {
       }),
     } as never;
     expect(guard.canActivate(adminCtx)).toBe(true);
+  });
+
+  it('retries transient P2034 write conflicts and distinguishes P2002 duplicate email', async () => {
+    const p2034 = new Prisma.PrismaClientKnownRequestError('conflict', {
+      code: 'P2034',
+      clientVersion: '6.19.3',
+    });
+    const createMock = jest
+      .fn()
+      .mockRejectedValueOnce(p2034)
+      .mockResolvedValueOnce({
+        id: 'u-1',
+        email: 'a@test.com',
+        name: 'A',
+        role: Role.USER,
+        createdAt: new Date(),
+      });
+    const prismaMock = { user: { create: createMock } } as unknown as PrismaService;
+    const svc = new AuthService(
+      prismaMock,
+      new PasswordService(),
+      {} as SessionService,
+    );
+
+    const user = await svc.register({
+      name: 'A',
+      email: 'a@test.com',
+      password: 'valid-password-1234',
+    });
+    expect(user.id).toBe('u-1');
+    expect(createMock).toHaveBeenCalledTimes(2);
+
+    const p2002 = new Prisma.PrismaClientKnownRequestError('unique', {
+      code: 'P2002',
+      clientVersion: '6.19.3',
+    });
+    createMock.mockRejectedValueOnce(p2002);
+    await expect(
+      svc.register({
+        name: 'A',
+        email: 'a@test.com',
+        password: 'valid-password-1234',
+      }),
+    ).rejects.toBeInstanceOf(ConflictException);
   });
 });
