@@ -21,36 +21,52 @@ export class AuthService {
 
   async register(dto: RegisterDto): Promise<SafeUserResponseDto> {
     const passwordHash = await this.passwordService.hash(dto.password);
+    const maxAttempts = 3;
 
-    try {
-      const user = await this.prisma.user.create({
-        data: {
-          name: dto.name,
-          email: dto.email,
-          passwordHash,
-          role: Role.USER,
-        },
-        select: {
-          id: true,
-          email: true,
-          name: true,
-          role: true,
-          createdAt: true,
-        },
-      });
-      return user;
-    } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        (error.code === 'P2002' || error.code === 'P2034')
-      ) {
-        throw new ConflictException({
-          code: 'EMAIL_ALREADY_EXISTS',
-          message: 'An account with this email already exists',
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        const user = await this.prisma.user.create({
+          data: {
+            name: dto.name,
+            email: dto.email,
+            passwordHash,
+            role: Role.USER,
+          },
+          select: {
+            id: true,
+            email: true,
+            name: true,
+            role: true,
+            createdAt: true,
+          },
         });
+        return user;
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError) {
+          if (error.code === 'P2002') {
+            throw new ConflictException({
+              code: 'EMAIL_ALREADY_EXISTS',
+              message: 'An account with this email already exists',
+            });
+          }
+          if (error.code === 'P2034') {
+            if (attempt < maxAttempts) {
+              continue;
+            }
+            throw new ConflictException({
+              code: 'REGISTRATION_CONFLICT',
+              message: 'Registration conflict, please retry',
+            });
+          }
+        }
+        throw error;
       }
-      throw error;
     }
+
+    throw new ConflictException({
+      code: 'REGISTRATION_CONFLICT',
+      message: 'Registration conflict, please retry',
+    });
   }
 
   async login(
