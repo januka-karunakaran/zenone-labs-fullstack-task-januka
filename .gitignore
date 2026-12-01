@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# Environment files (never commit secrets)
+.env
+.env.*
+!.env.example
+apps/api/.env
+apps/api/.env.*
+!apps/api/.env.example
+apps/web/.env
+apps/web/.env.*
+!apps/web/.env.example
+
+# Build & cache outputs
+apps/web/.next/
+apps/web/out/
+apps/api/dist/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+.eslintcache
+
+# Test artifacts
+playwright-report/
+test-results/
+
+# Local OS / editor artifacts
+.DS_Store
+Thumbs.db
+
+# Never commit assessment PDF or local planning pack source folder
+*.pdf
+TaskFlow-Documents/
+TaskFlow-Planning-Pack/

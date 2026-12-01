@@ -1,0 +1,28 @@
+{
+  "name": "taskflow-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=22.0.0 <25.0.0",
+    "npm": ">=10.0.0"
+  },
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently --names \"api,web\" --prefix-colors \"cyan,magenta\" \"npm run start:dev --workspace=@taskflow/api\" \"npm run dev --workspace=@taskflow/web\"",
+    "build": "npm run build --workspace=@taskflow/api && npm run build --workspace=@taskflow/web",
+    "lint": "npm run lint --workspace=@taskflow/api && npm run lint --workspace=@taskflow/web",
+    "typecheck": "npm run typecheck --workspace=@taskflow/api && npm run typecheck --workspace=@taskflow/web",
+    "test": "npm run test --workspace=@taskflow/api && npm run test --workspace=@taskflow/web",
+    "test:api": "npm run test --workspace=@taskflow/api",
+    "test:api:int": "npm run test:int --workspace=@taskflow/api",
+    "test:web": "npm run test --workspace=@taskflow/web",
+    "prisma:generate": "npm run prisma:generate --workspace=@taskflow/api",
+    "prisma:migrate:deploy": "npm run prisma:migrate:deploy --workspace=@taskflow/api",
+    "prisma:seed": "npm run prisma:seed --workspace=@taskflow/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
