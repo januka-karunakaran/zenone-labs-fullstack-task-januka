@@ -98,3 +98,12 @@ npm run prisma:validate --workspace=@taskflow/api
 npm run prisma:generate --workspace=@taskflow/api
 npm run prisma:migrate:status --workspace=@taskflow/api
 ```
+
+
+## Docker Compose Commands
+- **Start PostgreSQL only**: `docker compose up -d postgres`
+- **Start full application stack**: `docker compose up -d --build`
+- **Apply migrations**: `docker compose exec api npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma`
+- **Check container health**: `docker compose ps`
+- **View logs**: `docker compose logs -f api web postgres`
+- **Stop containers (preserving database volume)**: `docker compose stop`
