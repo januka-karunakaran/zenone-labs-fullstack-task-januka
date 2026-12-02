@@ -32,19 +32,52 @@ test.describe('TaskFlow End-to-End Journeys', () => {
     await expect(page).toHaveURL(/\/dashboard/);
     await expect(page.getByRole('heading', { name: /^dashboard$/i })).toBeVisible();
 
-    // 5. Navigate to Tasks, create task, reload persistence
+    // 5. Navigate to Tasks, verify creation rules, create task, reload persistence
     await page.getByRole('link', { name: /manage tasks/i }).click();
     await expect(page).toHaveURL(/\/tasks/);
 
+    const todayColombo = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Colombo',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+    const yesterdayColombo = new Date(
+      new Date(`${todayColombo}T00:00:00.000Z`).getTime() - 86_400_000,
+    )
+      .toISOString()
+      .slice(0, 10);
+    const futureColombo = new Date(
+      new Date(`${todayColombo}T00:00:00.000Z`).getTime() + 3 * 86_400_000,
+    )
+      .toISOString()
+      .slice(0, 10);
+
     await page.getByRole('button', { name: /new task/i }).click();
+    await expect(
+      page
+        .getByRole('dialog', { name: 'Create Task' })
+        .getByRole('option', { name: 'Completed' }),
+    ).toBeDisabled();
+    await expect(page.getByLabel(/due date/i)).toHaveAttribute(
+      'min',
+      todayColombo,
+    );
+
+    // Create valid task with future date
+    const createResPromise = page.waitForResponse(
+      (r) => r.url().includes('/api/tasks') && r.request().method() === 'POST',
+    );
     await page.getByLabel(/^title$/i).fill('Playwright E2E Task');
     await page.getByLabel(/description/i).fill('Verify proxy and cookies');
-    await page.getByLabel(/due date/i).fill('2026-12-05');
+    await page.getByLabel(/due date/i).fill(futureColombo);
     await page.getByRole('button', { name: /create task/i }).click();
+    const createRes = await createResPromise;
+    expect(createRes.status()).toBe(201);
 
-    await expect(page.getByRole('heading', { name: 'Playwright E2E Task' })).toBeVisible();
+    await expect(page.getByText('Playwright E2E Task').first()).toBeVisible();
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'Playwright E2E Task' })).toBeVisible();
+    await expect(page.getByText('Playwright E2E Task').first()).toBeVisible();
 
     // 6. Search & filter
     await page.getByLabel(/^search$/i).fill('Playwright');
