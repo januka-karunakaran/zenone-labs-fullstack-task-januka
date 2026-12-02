@@ -291,4 +291,96 @@ describeDb('Task CRUD & Ownership Isolation (HTTP + PostgreSQL)', () => {
       .set('Cookie', userA.cookie)
       .expect(404);
   });
+
+  it('enforces creation status and due date business rules while preserving overdue task editing', async () => {
+    const userA = await registerAndLogin('rules-a');
+    const today = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Colombo',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+    const yesterday = new Date(new Date(`${today}T00:00:00.000Z`).getTime() - 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    const twoDaysAgo = new Date(new Date(`${today}T00:00:00.000Z`).getTime() - 2 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+
+    // Reject COMPLETED on POST /tasks
+    await request(app.getHttpServer())
+      .post('/tasks')
+      .set('Origin', ORIGIN)
+      .set('Cookie', userA.cookie)
+      .set('X-CSRF-Token', userA.csrf)
+      .send({
+        title: 'Cannot start completed',
+        description: '',
+        status: 'COMPLETED',
+        dueDate: today,
+      })
+      .expect(400);
+
+    // Reject past dueDate on POST /tasks
+    await request(app.getHttpServer())
+      .post('/tasks')
+      .set('Origin', ORIGIN)
+      .set('Cookie', userA.cookie)
+      .set('X-CSRF-Token', userA.csrf)
+      .send({
+        title: 'Cannot start in the past',
+        description: '',
+        status: 'TO_DO',
+        dueDate: yesterday,
+      })
+      .expect(400);
+
+    // Create valid task with today's date, then backdate in DB to simulate an overdue task
+    const created = await request(app.getHttpServer())
+      .post('/tasks')
+      .set('Origin', ORIGIN)
+      .set('Cookie', userA.cookie)
+      .set('X-CSRF-Token', userA.csrf)
+      .send({
+        title: 'Overdue candidate',
+        description: 'Initial',
+        status: 'IN_PROGRESS',
+        dueDate: today,
+      })
+      .expect(201);
+
+    const overdueId = (created.body as { id: string }).id;
+    await prisma.task.update({
+      where: { id: overdueId },
+      data: { dueDate: new Date(`${yesterday}T00:00:00.000Z`) },
+    });
+
+    // Retain unchanged past dueDate while marking COMPLETED -> 200
+    await request(app.getHttpServer())
+      .put(`/tasks/${overdueId}`)
+      .set('Origin', ORIGIN)
+      .set('Cookie', userA.cookie)
+      .set('X-CSRF-Token', userA.csrf)
+      .send({
+        title: 'Overdue candidate updated',
+        description: 'Completed',
+        status: 'COMPLETED',
+        dueDate: yesterday,
+      })
+      .expect(200);
+
+    // Changing dueDate to a different past date -> 400
+    await request(app.getHttpServer())
+      .put(`/tasks/${overdueId}`)
+      .set('Origin', ORIGIN)
+      .set('Cookie', userA.cookie)
+      .set('X-CSRF-Token', userA.csrf)
+      .send({
+        title: 'Overdue candidate updated',
+        description: 'Completed',
+        status: 'COMPLETED',
+        dueDate: twoDaysAgo,
+      })
+      .expect(400);
+  });
 });
