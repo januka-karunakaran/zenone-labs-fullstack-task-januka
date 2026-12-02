@@ -24,4 +24,4 @@ RUN chown -R node:node /app
 USER node
 
 EXPOSE 3000
-CMD ["npm", "run", "start", "--workspace=@taskflow/web"]
+CMD ["node", "node_modules/next/dist/bin/next", "start", "apps/web", "-p", "3000", "-H", "0.0.0.0"]
