@@ -37,11 +37,6 @@ function assertPortFree(port) {
 }
 
 function ensureBuilds() {
-  const apiEntry = resolve(ROOT_DIR, 'apps/api/dist/main.js');
-  const webBuildId = resolve(WEB_DIR, '.next/BUILD_ID');
-  if (existsSync(apiEntry) && existsSync(webBuildId)) {
-    return;
-  }
   const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
   const res = spawnSync(npmCmd, ['run', 'build'], {
     cwd: ROOT_DIR,
@@ -81,6 +76,7 @@ async function main() {
 
   const apiEnv = {
     ...process.env,
+    NODE_ENV: 'test',
     DATABASE_URL: TEST_DB,
     DATABASE_URL_UNPOOLED: TEST_DB,
     PORT: String(API_PORT),
