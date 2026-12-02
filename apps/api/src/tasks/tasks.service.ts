@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -74,13 +78,29 @@ export class TasksService {
   }
 
   async create(userId: string, dto: CreateTaskDto): Promise<TaskResponseDto> {
+    if (dto.status === TaskStatus.COMPLETED) {
+      throw new BadRequestException({
+        code: 'INVALID_TASK_STATUS',
+        message: 'A new task cannot be created with Completed status.',
+      });
+    }
+
+    const dueDateUtc = parseDateOnlyToUtc(dto.dueDate);
+    const todayUtc = getCalendarDateInTimezone(this.appTimezone);
+    if (dueDateUtc.getTime() < todayUtc.getTime()) {
+      throw new BadRequestException({
+        code: 'INVALID_DUE_DATE',
+        message: 'Due date must be today or a future date.',
+      });
+    }
+
     const task = await this.prisma.task.create({
       data: {
         userId,
         title: dto.title,
         description: dto.description ?? '',
         status: dto.status,
-        dueDate: parseDateOnlyToUtc(dto.dueDate),
+        dueDate: dueDateUtc,
       },
       select: TASK_SELECT,
     });
@@ -193,13 +213,25 @@ export class TasksService {
     id: string,
     dto: UpdateTaskDto,
   ): Promise<TaskResponseDto> {
+    const existing = await this.findOne(userId, id);
+    const dueDateUtc = parseDateOnlyToUtc(dto.dueDate);
+    if (dto.dueDate !== existing.dueDate) {
+      const todayUtc = getCalendarDateInTimezone(this.appTimezone);
+      if (dueDateUtc.getTime() < todayUtc.getTime()) {
+        throw new BadRequestException({
+          code: 'INVALID_DUE_DATE',
+          message: 'Due date must be today or a future date.',
+        });
+      }
+    }
+
     const updated = await this.prisma.task.updateMany({
       where: { id, userId },
       data: {
         title: dto.title,
         description: dto.description,
         status: dto.status,
-        dueDate: parseDateOnlyToUtc(dto.dueDate),
+        dueDate: dueDateUtc,
       },
     });
 
