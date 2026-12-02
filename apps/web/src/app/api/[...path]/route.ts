@@ -50,10 +50,6 @@ async function proxyRequest(
     }
   }
 
-  if (!forwardHeaders.has('origin')) {
-    forwardHeaders.set('origin', request.nextUrl.origin);
-  }
-
   const hasBody =
     request.method !== 'GET' &&
     request.method !== 'HEAD' &&

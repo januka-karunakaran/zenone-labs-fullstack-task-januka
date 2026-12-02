@@ -140,6 +140,11 @@ async function main() {
       pw.on('exit', (code) => resolveCode(code ?? 1));
     });
 
+    if (exitCode !== 0) {
+      console.error('\n--- NestJS API Logs ---\n' + apiLogs.slice(-30).join(''));
+      console.error('\n--- Next.js Web Logs ---\n' + webLogs.slice(-30).join(''));
+    }
+
     process.exitCode = exitCode;
   } finally {
     cleanup();
