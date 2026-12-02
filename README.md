@@ -88,3 +88,13 @@ npm run dev
 - [Test & Release Plan](docs/TEST_PLAN.md)
 - [Roadmap & Git Workflow](docs/ROADMAP.md)
 - [Provisional Design Guidelines](DESIGN.md)
+
+
+## Windows-Compatible Prisma Commands
+Because `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are stored in `.env.local`, always run Prisma commands through the workspace scripts (which invoke `apps/api/scripts/with-env.mjs`) rather than raw `npx prisma`:
+
+```powershell
+npm run prisma:validate --workspace=@taskflow/api
+npm run prisma:generate --workspace=@taskflow/api
+npm run prisma:migrate:status --workspace=@taskflow/api
+```
