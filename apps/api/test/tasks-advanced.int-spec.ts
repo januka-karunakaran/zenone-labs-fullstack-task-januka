@@ -133,22 +133,10 @@ describeDb('Task Search, Filters, Pagination & Stats (HTTP + PostgreSQL)', () =>
 
     const tasksToCreate = [
       {
-        title: 'Design API contract',
-        description: 'Finalize OpenAPI schemas',
-        status: 'IN_PROGRESS',
-        dueDate: yesterdayStr, // overdue
-      },
-      {
         title: 'Write unit tests',
         description: 'Cover design tokens and validators',
         status: 'TO_DO',
         dueDate: todayStr, // NOT overdue (due today)
-      },
-      {
-        title: 'Deploy database',
-        description: 'Run Prisma migrate deploy',
-        status: 'COMPLETED',
-        dueDate: yesterdayStr, // completed -> NOT overdue
       },
       {
         title: 'Polish README',
@@ -157,6 +145,46 @@ describeDb('Task Search, Filters, Pagination & Stats (HTTP + PostgreSQL)', () =>
         dueDate: tomorrowStr, // future -> NOT overdue
       },
     ];
+
+    const overdueTaskRes = await request(app.getHttpServer())
+      .post('/tasks')
+      .set('Origin', ORIGIN)
+      .set('Cookie', userA.cookie)
+      .set('X-CSRF-Token', userA.csrf)
+      .send({
+        title: 'Design API contract',
+        description: 'Finalize OpenAPI schemas',
+        status: 'IN_PROGRESS',
+        dueDate: todayStr,
+      })
+      .expect(201);
+
+    await prisma.task.update({
+      where: { id: (overdueTaskRes.body as { id: string }).id },
+      data: { dueDate: new Date(`${yesterdayStr}T00:00:00.000Z`) },
+    });
+
+    // Seed historical/completed task via POST /tasks + DB backdate so stats & overdue rules are tested without bypassing POST /tasks validation
+    const deployTaskRes = await request(app.getHttpServer())
+      .post('/tasks')
+      .set('Origin', ORIGIN)
+      .set('Cookie', userA.cookie)
+      .set('X-CSRF-Token', userA.csrf)
+      .send({
+        title: 'Deploy database',
+        description: 'Run Prisma migrate deploy',
+        status: 'TO_DO',
+        dueDate: todayStr,
+      })
+      .expect(201);
+
+    await prisma.task.update({
+      where: { id: (deployTaskRes.body as { id: string }).id },
+      data: {
+        status: 'COMPLETED',
+        dueDate: new Date(`${yesterdayStr}T00:00:00.000Z`),
+      },
+    });
 
     for (const item of tasksToCreate) {
       await request(app.getHttpServer())
@@ -178,7 +206,7 @@ describeDb('Task Search, Filters, Pagination & Stats (HTTP + PostgreSQL)', () =>
         title: 'Design private B task',
         description: 'Should never appear for User A',
         status: 'IN_PROGRESS',
-        dueDate: yesterdayStr,
+        dueDate: todayStr,
       })
       .expect(201);
 

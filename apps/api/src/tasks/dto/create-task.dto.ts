@@ -3,6 +3,7 @@ import { TaskStatus } from '@prisma/client';
 import { Transform } from 'class-transformer';
 import {
   IsEnum,
+  IsIn,
   IsOptional,
   IsString,
   Length,
@@ -30,11 +31,24 @@ export class CreateTaskDto {
   @MaxLength(2000)
   description?: string = '';
 
-  @ApiProperty({ enum: TaskStatus, example: TaskStatus.TO_DO })
+  @ApiProperty({
+    enum: [TaskStatus.TO_DO, TaskStatus.IN_PROGRESS],
+    example: TaskStatus.TO_DO,
+    description:
+      'Initial task status. COMPLETED is not allowed when creating a new task.',
+  })
   @IsEnum(TaskStatus)
+  @IsIn([TaskStatus.TO_DO, TaskStatus.IN_PROGRESS], {
+    message: 'A new task cannot be created with Completed status.',
+  })
   status!: TaskStatus;
 
-  @ApiProperty({ example: '2026-12-03', format: 'date' })
+  @ApiProperty({
+    example: '2026-12-03',
+    format: 'date',
+    description:
+      'Due date (YYYY-MM-DD). Must be today or a future date in the application timezone.',
+  })
   @IsCalendarDate()
   dueDate!: string;
 }

@@ -62,4 +62,44 @@ describe('Tasks unit tests', () => {
       completionPercentage: 0,
     });
   });
+
+  it('rejects creating a task with COMPLETED status', async () => {
+    const svc = new TasksService(
+      {} as never,
+      { get: () => 'Asia/Colombo' } as never,
+    );
+    const today = getCalendarDateInTimezone('Asia/Colombo')
+      .toISOString()
+      .slice(0, 10);
+
+    await expect(
+      svc.create('user-1', {
+        title: 'Done task',
+        description: '',
+        status: TaskStatus.COMPLETED,
+        dueDate: today,
+      }),
+    ).rejects.toThrow('A new task cannot be created with Completed status.');
+  });
+
+  it('rejects creating a task with a past due date', async () => {
+    const svc = new TasksService(
+      {} as never,
+      { get: () => 'Asia/Colombo' } as never,
+    );
+    const yesterday = new Date(
+      getCalendarDateInTimezone('Asia/Colombo').getTime() - 86_400_000,
+    )
+      .toISOString()
+      .slice(0, 10);
+
+    await expect(
+      svc.create('user-1', {
+        title: 'Past task',
+        description: '',
+        status: TaskStatus.TO_DO,
+        dueDate: yesterday,
+      }),
+    ).rejects.toThrow('Due date must be today or a future date.');
+  });
 });
