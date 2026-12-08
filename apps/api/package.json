@@ -46,7 +46,7 @@
     "@types/cookie-parser": "~1.4.8",
     "@types/express": "^5.0.0",
     "@types/jest": "^30.0.0",
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.6.11",
     "@types/supertest": "^6.0.3",
     "eslint": "^9.39.0",
     "jest": "~30.5.2",
