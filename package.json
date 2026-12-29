@@ -23,7 +23,7 @@
     "prisma:seed": "npm run prisma:seed --workspace=@taskflow/api"
   },
   "devDependencies": {
-    "concurrently": "^9.1.2"
+    "concurrently": "^10.1.0"
   },
   "dependencies": {
     "@neon/config": "^1.14.13",
